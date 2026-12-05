@@ -162,7 +162,8 @@ tr:hover td{background:var(--bg3)}
       <div class="fg"><label>Bandeira</label>
         <select id="ed-band">
           <option value="master">Visa / Mastercard</option>
-          <option value="hiper">Hiper / Elo / Amex</option>
+          <option value="hiper">Hiper / Elo</option>
+          <option value="amex">American Express</option>
         </select>
       </div>
       <div class="fg"><label>Parcelas</label>
@@ -269,7 +270,8 @@ tr:hover td{background:var(--bg3)}
           <div class="fg"><label>Bandeira</label>
             <select id="fs-band">
               <option value="master">Visa / Mastercard</option>
-              <option value="hiper">Hiper / Elo / Amex</option>
+              <option value="hiper">Hiper / Elo</option>
+          <option value="amex">American Express</option>
             </select>
           </div>
           <div class="fg"><label>Banco emissor</label><input type="text" id="fs-banco" placeholder="Ex: Nubank"></div>
@@ -322,7 +324,8 @@ tr:hover td{background:var(--bg3)}
           <div class="fg"><label>Bandeira</label>
             <select id="f-band" onchange="autoFill()">
               <option value="master">Visa / Mastercard</option>
-              <option value="hiper">Hiper / Elo / Amex</option>
+              <option value="hiper">Hiper / Elo</option>
+          <option value="amex">American Express</option>
             </select>
           </div>
           <div class="fg"><label>Banco emissor</label><input type="text" id="f-banco" placeholder="Ex: Nubank"></div>
@@ -599,6 +602,7 @@ const HDR={headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Ty
 
 const GERENTE=['jayana','katia','kátia','daniel','erika','well','juliana','marcya','edivane'];
 const SEM_COMISSAO=['will']; // Produtores próprios que não recebem comissão
+const TAXA_AMEX={'1':6.56,'2':7.34,'3':8.00,'4':8.67,'5':9.33,'6':9.98,'7':10.58,'8':11.85,'9':12.43,'10':12.43,'11':13.10,'12':13.67,'13':14.33,'14':14.94,'15':15.54,'16':16.13,'17':16.72,'18':17.30};
 const TAXA_M={'D':2.74,'1':3.74,'2':4.58,'3':5.23,'4':5.87,'5':6.51,'6':7.14,'7':7.96,'8':8.58,'9':9.19,'10':9.80,'11':10.40,'12':11.00,'13':12.39,'14':12.98,'15':13.56,'16':14.14,'17':14.71,'18':15.28};
 const TAXA_H={'D':2.74,'1':4.44,'2':5.62,'3':6.27,'4':6.91,'5':7.55,'6':8.18,'7':9.59,'8':10.21,'9':10.82,'10':11.43,'11':12.03,'12':12.63,'13':13.22,'14':13.81,'15':14.39,'16':14.97,'17':15.54,'18':16.11};
 
@@ -658,6 +662,7 @@ function hide(id){document.getElementById(id).classList.add('hidden');}
 
 function getFaixa(p){const n=parseInt(p);if(isNaN(n))return null;if(n<=6)return'f1';if(n<=12)return'f2';if(n<=18)return'f3';return null;}
 function getTaxaEmp(band,parc,empresa){
+  if(band==='amex')return TAXA_AMEX[parc]||0;
   if(empresa==='Vale'){return(band==='master'?TAXA_VALLE_M:TAXA_VALLE_H)[parc]||0;}
   if(empresa==='Vale Mais'){return(band==='master'?TAXA_VALLE_NOVA_M:TAXA_VALLE_NOVA_H)[parc]||0;}
   if(empresa==='Stone'){return(band==='master'?TAXA_STONE_M:TAXA_STONE_H)[parc]||0;}
@@ -711,7 +716,7 @@ async function salvarOpSuporte(){
   const loja=lojaSelect==='Produtor'?(prodVal||'Produtor'):lojaSelect;
   const empresa=document.getElementById('fs-empresa').value;
   const band=document.getElementById('fs-band').value;
-  const bandLabel=band==='master'?'Visa/Master':'Hiper/Elo/Amex';
+  const bandLabel=band==='master'?'Visa/Master':band==='amex'?'Amex':'Hiper/Elo';
   const parc=document.getElementById('fs-parc').value;
   const banco=document.getElementById('fs-banco').value;
   const cliente=document.getElementById('fs-cliente').value.trim();
@@ -1391,7 +1396,7 @@ async function salvarOp(){
   const loja=lojaSelect==='Produtor'?(prodVal||'Produtor'):lojaSelect;
   const produtor=prodVal==='__loja__'?loja:prodVal;
   const band=document.getElementById('f-band').value;
-  const bandLabel=band==='master'?'Visa/Master':'Hiper/Elo/Amex';
+  const bandLabel=band==='master'?'Visa/Master':band==='amex'?'Amex':'Hiper/Elo';
   const empresa=document.getElementById('f-empresa').value;
   const parc=document.getElementById('f-parc').value;
   const banco=document.getElementById('f-banco').value;
@@ -1562,7 +1567,7 @@ async function saveEdit(){
   const empresa=document.getElementById('ed-empresa').value;
   const teManual=parseFloat(document.getElementById('ed-te-m').value)||0;
   const paplManual=parseFloat(document.getElementById('ed-papl').value)||0;
-  const bandLabels={'master':'Visa / Mastercard','hiper':'Hiper / Elo / Amex'};
+  const bandLabels={'master':'Visa / Mastercard','hiper':'Hiper / Elo','amex':'American Express'};
   const te=teManual>0?teManual:getTaxaEmp(band,parc,empresa);
   const r=calcOp(vp,vl,te,paplManual);
   const payload={
@@ -2015,14 +2020,15 @@ document.getElementById('file-imp').addEventListener('change',async function(e){
         const papl=parseFloat(String(gv(['aplicada','juros'])).replace(',','.'))||0;
         const parcStr=String(gv(['parcela','parcel'])||'12').replace(/[^0-9D]/gi,'');
         const band=String(gv(['bandeira','brand'])||'master').toLowerCase();
-        const bandCode=band.includes('hiper')||band.includes('elo')||band.includes('amex')?'hiper':'master';
+        const bandCode=band.includes('amex')?'amex':band.includes('hiper')||band.includes('elo')?'hiper':'master';
         const te=getTaxaEmp(bandCode,parcStr)||11;
         const isLoja=produtor===loja;
         let cp=0,tab='';
         const isSemCom2=SEM_COMISSAO.includes(produtor.toLowerCase());
   if(!isLoja&&!isSemCom2&&papl>0){const det=detectTab(bandCode,parcStr,papl);if(det){cp=det.c;tab=det.n;}}
         const r=calcOp(vp,vl,te,cp);
-        ops.push({id:Date.now()+n,data,loja,produtor,is_loja_propria:isLoja,bandeira:bandCode==='master'?'Visa/Master':'Hiper/Elo/Amex',band_code:bandCode,parcelas:parcStr||'12',banco:'',vpassado:vp,vliberado:vl,paplicada:papl,taxa_emp:te,com_prod:cp,tabela:tab,...r,sem_com:false,especial:false,manual:false,hora:'--',fonte:'import'});
+        const bandLabelImp=bandCode==='master'?'Visa/Master':bandCode==='amex'?'Amex':'Hiper/Elo';
+        ops.push({id:Date.now()+n,data,loja,produtor,is_loja_propria:isLoja,bandeira:bandLabelImp,band_code:bandCode,parcelas:parcStr||'12',banco:'',vpassado:vp,vliberado:vl,paplicada:papl,taxa_emp:te,com_prod:cp,tabela:tab,...r,sem_com:false,especial:false,manual:false,hora:'--',fonte:'import'});
         n++;
       });
       if(!ops.length){alert('Nenhuma operação encontrada.');return;}
